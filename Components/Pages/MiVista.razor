@@ -1,0 +1,59 @@
+﻿@page "/MiVista"
+@using nuevo.Components.Data
+@inject nuevo.Components.Servicios.ServicioControlador ServicioControlador
+
+@rendermode InteractiveServer
+
+<h3>Juegos</h3>
+
+<div>
+    <input type="checkbox" @bind="soloNoJugados" />
+    Mostrar solo no jugados
+</div>
+
+<ul>
+    @foreach (var j in juegos)
+    {
+        if (!soloNoJugados || (soloNoJugados && !j.Jugado))
+        {
+            <li>
+                @j.Nombre
+                @(j.Jugado ? "Ya jugado" : "pendiente")
+                <input type="checkbox" checked="@j.Jugado" @onclick="() => CambiarJugado(j)" />
+            </li>
+        }
+    }
+</ul>
+
+<div>
+    <input @bind="newJuego.Nombre" placeholder="Nuevo Juego" />
+    <button @onclick="AgregarJuego">Agregar Juego</button>
+</div>
+
+@code {
+    private List<Juego> juegos = new();
+    private Juego newJuego = new();
+    private bool soloNoJugados = false;
+
+    private async Task CambiarJugado(Juego j)
+    {
+        j.Jugado = !j.Jugado;
+        await ServicioControlador.ActualizarJuego(j);
+        juegos = await ServicioControlador.ObtenerJuegos();
+    }
+
+    private async Task AgregarJuego()
+    {
+        if (!string.IsNullOrWhiteSpace(newJuego.Nombre))
+        {
+            await ServicioControlador.AgregarJuego(newJuego);
+            juegos = await ServicioControlador.ObtenerJuegos();
+            newJuego = new Juego();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        juegos = await ServicioControlador.ObtenerJuegos();
+    }
+}
